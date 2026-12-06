@@ -1,6 +1,7 @@
 // Session, password and rate-limit helpers. Passwords use scrypt; sessions are opaque
 // random tokens stored hashed in the database and delivered in httpOnly cookies.
 import crypto from 'node:crypto';
+import { ADMIN_PASSWORD_MIN } from './config.js';
 import { getDb, mutate, newId, publicUser } from './store.js';
 
 export const USER_COOKIE = 'js_session';
