@@ -289,8 +289,8 @@ try {
   check('the built-in jitendra administrator signs in with the configured password', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
   check('the signed-in admin is identified as jitendra', adminLogin.json?.admin?.username === ADMIN_USER, JSON.stringify(adminLogin.json));
 
-  const me = await call('GET', '/api/admin/me', { cookie: adminCookie });
-  check('the admin session is recognised on reload', me.status === 200 && me.json?.admin?.username === ADMIN_USER, JSON.stringify(me.json));
+  const adminMe = await call('GET', '/api/admin/me', { cookie: adminCookie });
+  check('the admin session is recognised on reload', adminMe.status === 200 && adminMe.json?.admin?.username === ADMIN_USER, JSON.stringify(adminMe.json));
 
   check('the built-in password is stored only as a scrypt digest, never as plain text', (() => {
     const source = fs.readFileSync(path.join(ROOT, 'server', 'auth.js'), 'utf8');
