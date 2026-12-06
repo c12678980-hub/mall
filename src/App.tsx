@@ -21,6 +21,7 @@ const Register = lazy(() => import('./pages/Register'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const StaticPages = lazy(() => import('./pages/StaticPages'));
+const DownloadApp = lazy(() => import('./pages/Download'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -98,6 +99,7 @@ export default function App() {
                 />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/download" element={<DownloadApp />} />
                 <Route path="/about" element={<StaticPages page="about" />} />
                 <Route path="/contact" element={<StaticPages page="contact" />} />
                 <Route path="/privacy" element={<StaticPages page="privacy" />} />
