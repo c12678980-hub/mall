@@ -535,6 +535,7 @@ export function SiteLayout() {
                 { to: '/products?sort=discount', label: 'Flash Deals' },
                 { to: '/wishlist', label: 'Wishlist' },
                 { to: '/compare', label: 'Compare Products' },
+                { to: '/download', label: 'Download App' },
                 { to: '/account', label: 'My Account' },
                 { to: '/cart', label: 'Shopping Cart' },
               ].map((link) => (
