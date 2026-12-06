@@ -324,6 +324,13 @@ router.patch('/profile', (req, res) => {
     updates.addresses = req.body.addresses.map(sanitizeAddress);
   }
 
+  if (user.viaAdmin) {
+    return res.status(400).json({
+      error: 'You are signed in with the store-admin account. Create a customer account to save a profile and addresses.',
+      code: 'ADMIN_SHOPPER_READONLY',
+    });
+  }
+
   mutate((data) => {
     const target = data.users.find((u) => u.id === user.id);
     Object.assign(target, updates);
