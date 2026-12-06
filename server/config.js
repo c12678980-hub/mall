@@ -1,3 +1,6 @@
+// Minimum length for ADMIN_PASSWORD. Eight characters is enough — there is no stricter rule.
+export const ADMIN_PASSWORD_MIN = 8;
+
 // Central place for optional third-party integrations. Every integration is optional:
 // when its credentials are absent the API reports the capability as unavailable instead of faking it.
 export function integrationStatus() {
@@ -12,7 +15,8 @@ export function integrationStatus() {
     razorpayKeyId: razorpay ? process.env.RAZORPAY_KEY_ID : null,
     sms: msg91 || twilio,
     smsProvider: msg91 ? 'msg91' : twilio ? 'twilio' : null,
-    adminConfigured: adminPassword.length >= 8,
+    adminConfigured: adminPassword.length >= ADMIN_PASSWORD_MIN,
+    adminPasswordMinLength: ADMIN_PASSWORD_MIN,
     adminUsername: process.env.ADMIN_USERNAME || 'jitendra',
   };
 }

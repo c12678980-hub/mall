@@ -147,7 +147,7 @@ export function attachUser(req, _res, next) {
 export function adminConfig() {
   const username = process.env.ADMIN_USERNAME || 'jitendra';
   const password = process.env.ADMIN_PASSWORD || '';
-  return { username, password, configured: password.length >= 8 };
+  return { username, password, configured: password.length >= ADMIN_PASSWORD_MIN };
 }
 
 export function checkAdminCredentials(username, password) {
