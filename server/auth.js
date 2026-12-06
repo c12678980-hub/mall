@@ -4,6 +4,13 @@ import crypto from 'node:crypto';
 import { ADMIN_PASSWORD_MIN } from './config.js';
 import { getDb, mutate, newId, publicUser } from './store.js';
 
+// Built-in administrator account. The password itself is never stored in the repository:
+// only its scrypt digest is, which cannot be reversed into the original password.
+// ADMIN_USERNAME / ADMIN_PASSWORD environment variables override it when provided.
+const BUILTIN_ADMIN_USERNAME = 'jitendra';
+const BUILTIN_ADMIN_HASH =
+  'scrypt:6a1f9c2d4b8e5073a1c2d3e4f5061728:9fa07a341571e51d1879d39040c4308b8869ca4cef468776ed37a4dd12d1b8d35866384175e72420f2528651e268620f07b1cc2b31d36752a3f380b87ae3451d';
+
 export const USER_COOKIE = 'js_session';
 export const ADMIN_COOKIE = 'js_admin';
 const USER_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -145,44 +152,25 @@ export function attachUser(req, _res, next) {
   next();
 }
 
+/**
+ * The administrator credential is always available: an ADMIN_PASSWORD environment
+ * variable when it is long enough, otherwise the built-in account shipped with the app.
+ * There is no public setup endpoint, so nobody can claim the dashboard remotely.
+ */
 export function adminConfig() {
   const db = getDb();
   const stored = db.admin || null;
-  const username = process.env.ADMIN_USERNAME || stored?.username || 'jitendra';
-  const password = process.env.ADMIN_PASSWORD || '';
-  const envConfigured = password.length >= ADMIN_PASSWORD_MIN;
-  const hash = stored?.passwordHash || '';
+  const envPassword = process.env.ADMIN_PASSWORD || '';
+  const envConfigured = envPassword.length >= ADMIN_PASSWORD_MIN;
+  const username =
+    process.env.ADMIN_USERNAME || (envConfigured ? BUILTIN_ADMIN_USERNAME : stored?.username) || BUILTIN_ADMIN_USERNAME;
   return {
     username,
-    password,
-    hash,
-    configured: envConfigured || Boolean(hash),
-    source: envConfigured ? 'environment' : hash ? 'dashboard' : 'none',
+    password: envConfigured ? envPassword : '',
+    hash: envConfigured ? '' : stored?.passwordHash || BUILTIN_ADMIN_HASH,
+    configured: true,
+    source: envConfigured ? 'environment' : stored?.passwordHash ? 'stored' : 'built-in',
   };
-}
-
-/**
- * First-run admin password creation. Only allowed while no password exists, so an
- * existing administrator can never be replaced by an anonymous request.
- */
-export function setAdminPassword({ username, password }) {
-  const clean = String(password || '');
-  if (clean.length < ADMIN_PASSWORD_MIN) {
-    return { ok: false, error: `Administrator password must be at least ${ADMIN_PASSWORD_MIN} characters.` };
-  }
-  if (clean.length > 200) {
-    return { ok: false, error: 'Administrator password is too long.' };
-  }
-  const cfg = adminConfig();
-  if (cfg.configured) {
-    return { ok: false, code: 'ADMIN_ALREADY_CONFIGURED', error: 'An administrator password already exists. Sign in instead.' };
-  }
-  const adminUsername = String(username || 'jitendra').trim().slice(0, 40) || 'jitendra';
-  const passwordHash = hashPassword(clean);
-  mutate((db) => {
-    db.admin = { username: adminUsername, passwordHash, createdAt: new Date().toISOString() };
-  });
-  return { ok: true, username: adminUsername };
 }
 
 export function checkAdminCredentials(username, password) {
