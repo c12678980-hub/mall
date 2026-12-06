@@ -119,12 +119,37 @@ function sessionFrom(req, role) {
   return session;
 }
 
+const ADMIN_SHOPPER_ID = 'admin-shopper';
+
+// The owner signs in at /admin first and then browses the shop in the same browser.
+// That admin session is a real signed-in person, so it also acts as the shopper
+// identity; otherwise checkout answers "please sign in" while the header shows a
+// signed-in admin, and the order never reaches the dashboard.
+function adminShopper() {
+  return {
+    id: ADMIN_SHOPPER_ID,
+    name: 'Jitendra (Store Admin)',
+    email: 'admin@jitendrastore.local',
+    phone: null,
+    photoUrl: null,
+    provider: 'admin',
+    role: 'admin',
+    status: 'active',
+    addresses: [],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    viaAdmin: true,
+  };
+}
+
 export function currentUser(req) {
   const session = sessionFrom(req, 'customer');
-  if (!session || !session.userId) return null;
-  const user = getDb().users.find((u) => u.id === session.userId);
-  if (!user || user.status === 'blocked') return null;
-  return user;
+  if (session && session.userId) {
+    const user = getDb().users.find((u) => u.id === session.userId);
+    if (!user || user.status === 'blocked') return null;
+    return user;
+  }
+  if (sessionFrom(req, 'admin')) return adminShopper();
+  return null;
 }
 
 export function currentAdmin(req) {
