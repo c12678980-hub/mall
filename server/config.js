@@ -15,7 +15,9 @@ export function integrationStatus() {
     razorpayKeyId: razorpay ? process.env.RAZORPAY_KEY_ID : null,
     sms: msg91 || twilio,
     smsProvider: msg91 ? 'msg91' : twilio ? 'twilio' : null,
-    adminConfigured: adminPassword.length >= ADMIN_PASSWORD_MIN,
+    // The dashboard always has a working credential: ADMIN_PASSWORD when it is set and long
+    // enough, otherwise the built-in administrator account shipped with the server.
+    adminConfigured: adminPassword ? adminPassword.length >= ADMIN_PASSWORD_MIN : true,
     adminPasswordMinLength: ADMIN_PASSWORD_MIN,
     adminUsername: process.env.ADMIN_USERNAME || 'jitendra',
   };
