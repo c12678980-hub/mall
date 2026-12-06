@@ -146,18 +146,57 @@ export function attachUser(req, _res, next) {
 }
 
 export function adminConfig() {
-  const username = process.env.ADMIN_USERNAME || 'jitendra';
+  const db = getDb();
+  const stored = db.admin || null;
+  const username = process.env.ADMIN_USERNAME || stored?.username || 'jitendra';
   const password = process.env.ADMIN_PASSWORD || '';
-  return { username, password, configured: password.length >= ADMIN_PASSWORD_MIN };
+  const envConfigured = password.length >= ADMIN_PASSWORD_MIN;
+  const hash = stored?.passwordHash || '';
+  return {
+    username,
+    password,
+    hash,
+    configured: envConfigured || Boolean(hash),
+    source: envConfigured ? 'environment' : hash ? 'dashboard' : 'none',
+  };
+}
+
+/**
+ * First-run admin password creation. Only allowed while no password exists, so an
+ * existing administrator can never be replaced by an anonymous request.
+ */
+export function setAdminPassword({ username, password }) {
+  const clean = String(password || '');
+  if (clean.length < ADMIN_PASSWORD_MIN) {
+    return { ok: false, error: `Administrator password must be at least ${ADMIN_PASSWORD_MIN} characters.` };
+  }
+  if (clean.length > 200) {
+    return { ok: false, error: 'Administrator password is too long.' };
+  }
+  const cfg = adminConfig();
+  if (cfg.configured) {
+    return { ok: false, code: 'ADMIN_ALREADY_CONFIGURED', error: 'An administrator password already exists. Sign in instead.' };
+  }
+  const adminUsername = String(username || 'jitendra').trim().slice(0, 40) || 'jitendra';
+  const passwordHash = hashPassword(clean);
+  mutate((db) => {
+    db.admin = { username: adminUsername, passwordHash, createdAt: new Date().toISOString() };
+  });
+  return { ok: true, username: adminUsername };
 }
 
 export function checkAdminCredentials(username, password) {
   const cfg = adminConfig();
   if (!cfg.configured) return { ok: false, reason: 'not_configured' };
   const userOk = String(username || '').trim().toLowerCase() === cfg.username.toLowerCase();
-  const a = crypto.createHash('sha256').update(String(password || '')).digest();
-  const b = crypto.createHash('sha256').update(cfg.password).digest();
-  const passOk = crypto.timingSafeEqual(a, b);
+  let passOk = false;
+  if (cfg.password) {
+    const a = crypto.createHash('sha256').update(String(password || '')).digest();
+    const b = crypto.createHash('sha256').update(cfg.password).digest();
+    passOk = crypto.timingSafeEqual(a, b);
+  } else if (cfg.hash) {
+    passOk = verifyPassword(String(password || ''), cfg.hash);
+  }
   return { ok: userOk && passOk, reason: userOk && passOk ? 'ok' : 'invalid' };
 }
 
