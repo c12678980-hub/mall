@@ -388,7 +388,7 @@ export const PRODUCTS = [
     specs: {
       Lens: 'Polarised, UV400',
       Frame: 'Alloy metal, 58mm',
-      Lens colour: 'Grey gradient',
+      'Lens colour': 'Grey gradient',
       Includes: 'Hard case + cloth',
       Weight: '24 g',
       Fit: 'Unisex',
