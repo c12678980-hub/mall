@@ -23,7 +23,6 @@ import {
   RefreshCw,
   Mail,
   Phone,
-  ImageIcon,
   Menu,
 } from 'lucide-react';
 import { api } from '../lib/api';

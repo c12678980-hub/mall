@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
-  CreditCard,
   HelpCircle,
   ChevronDown,
   Sparkles,

@@ -19,7 +19,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { Product, ProductListResponse, StoreConfig } from '../lib/types';
+import type { ProductListResponse, StoreConfig } from '../lib/types';
 import { loadConfig } from '../lib/config';
 import { ProductCard } from '../components/ProductCard';
 import { Countdown, ProductSkeletonGrid, SectionHeading } from '../components/ui';
