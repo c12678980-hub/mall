@@ -62,6 +62,12 @@ router.get('/', (req, res) => {
 
   let items = db.products.filter((p) => p.active !== false);
 
+  const ids = String(req.query.ids || '').trim();
+  if (ids) {
+    const wanted = new Set(ids.split(',').map((v) => v.trim()).filter(Boolean));
+    items = items.filter((p) => wanted.has(p.id));
+  }
+
   if (category && category !== 'all') items = items.filter((p) => p.category === category);
   if (brand) items = items.filter((p) => (p.brand || '').toLowerCase() === brand);
   if (tag === 'trending') items = items.filter((p) => p.trending);

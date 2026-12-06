@@ -293,6 +293,44 @@ router.post('/otp/verify', loginLimiter, (req, res) => {
   return res.json({ user: publicUser(user) });
 });
 
+function sanitizeAddress(input = {}) {
+  const digits = (value) => String(value || '').replace(/\D/g, '');
+  return {
+    id: String(input.id || newId('adr')).slice(0, 40),
+    label: String(input.label || 'Home').trim().slice(0, 30),
+    fullName: String(input.fullName || '').trim().slice(0, 80),
+    mobile: digits(input.mobile).slice(-10),
+    address: String(input.address || '').trim().slice(0, 300),
+    city: String(input.city || '').trim().slice(0, 60),
+    state: String(input.state || '').trim().slice(0, 60),
+    pincode: digits(input.pincode).slice(0, 6),
+    landmark: String(input.landmark || '').trim().slice(0, 120),
+  };
+}
+
+router.patch('/profile', (req, res) => {
+  const user = currentUser(req);
+  if (!user) return res.status(401).json({ error: 'Please sign in to continue.', code: 'AUTH_REQUIRED' });
+
+  const updates = {};
+  if (req.body?.name !== undefined) {
+    const name = String(req.body.name).trim();
+    if (name.length < 2) return res.status(400).json({ error: 'Name must be at least 2 characters.', field: 'name' });
+    updates.name = name.slice(0, 80);
+  }
+  if (req.body?.addresses !== undefined) {
+    if (!Array.isArray(req.body.addresses)) return res.status(400).json({ error: 'Addresses must be a list.' });
+    if (req.body.addresses.length > 10) return res.status(400).json({ error: 'You can save up to 10 addresses.' });
+    updates.addresses = req.body.addresses.map(sanitizeAddress);
+  }
+
+  mutate((data) => {
+    const target = data.users.find((u) => u.id === user.id);
+    Object.assign(target, updates);
+  });
+  res.json({ user: publicUser(getDb().users.find((u) => u.id === user.id)) });
+});
+
 router.get('/debug/cookies', (req, res) => {
   if (process.env.NODE_ENV === 'production') return res.status(404).json({ error: 'Not found' });
   const cookies = parseCookies(req);
