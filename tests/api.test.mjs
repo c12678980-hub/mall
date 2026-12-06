@@ -16,7 +16,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN_USER = 'jitendra';
 // Deliberately an 8-character, digits-only password: the same shape as the owner's
 // chosen password, proving the documented minimum is accepted end to end.
-const ADMIN_PASS = '82460193';
+const ADMIN_PASS = '164315071';
 
 const results = [];
 function check(name, condition, detail = '') {
@@ -275,29 +275,27 @@ try {
   const noAdmin = await call('GET', '/api/admin/stats');
   check('admin stats are protected', noAdmin.status === 401);
 
-  const preSetupLogin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
-  check('admin login asks for setup while no password exists', preSetupLogin.status === 503 && preSetupLogin.json?.code === 'ADMIN_NOT_CONFIGURED', JSON.stringify(preSetupLogin.json));
-
-  const shortSetup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: '1234567' } });
-  check('admin setup rejects a password shorter than 8 characters', shortSetup.status === 400, JSON.stringify(shortSetup.json));
-
-  const setup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
-  check('admin setup creates the first password and signs in', setup.status === 201 && setup.cookie.startsWith('js_admin='), JSON.stringify(setup.json));
-
-  const repeatSetup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: 'another-pass-1' } });
-  check('admin setup is closed once a password exists', repeatSetup.status === 409, JSON.stringify(repeatSetup.json));
+  const removedSetup = await call('POST', '/api/admin/setup', { body: { username: 'someone', password: 'hijack-me-1' } });
+  check('there is no public admin setup endpoint to claim the dashboard', removedSetup.status === 404, JSON.stringify(removedSetup.json));
 
   const wrongAdmin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: 'wrong-password' } });
-  check('admin login rejects wrong credentials', wrongAdmin.status === 401);
+  check('admin login rejects a wrong password', wrongAdmin.status === 401);
+
+  const wrongUser = await call('POST', '/api/admin/login', { body: { username: 'someone-else', password: ADMIN_PASS } });
+  check('admin login rejects a wrong username', wrongUser.status === 401);
 
   const adminLogin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
   const adminCookie = adminLogin.cookie;
-  check('admin login succeeds with an 8-character numeric password', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
+  check('the built-in jitendra administrator signs in with the configured password', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
+  check('the signed-in admin is identified as jitendra', adminLogin.json?.admin?.username === ADMIN_USER, JSON.stringify(adminLogin.json));
 
-  check('the created password is stored hashed, never in plain text', (() => {
-    const stored = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'db.json'), 'utf8'));
-    const hash = stored?.admin?.passwordHash || '';
-    return hash.length > 20 && !hash.includes(ADMIN_PASS) && hash.startsWith('scrypt');
+  const me = await call('GET', '/api/admin/me', { cookie: adminCookie });
+  check('the admin session is recognised on reload', me.status === 200 && me.json?.admin?.username === ADMIN_USER, JSON.stringify(me.json));
+
+  check('the built-in password is stored only as a scrypt digest, never as plain text', (() => {
+    const source = fs.readFileSync(path.join(ROOT, 'server', 'auth.js'), 'utf8');
+    const match = source.match(/BUILTIN_ADMIN_HASH =\s*\n?\s*'(scrypt:[^']+)'/);
+    return Boolean(match) && !match[1].includes(ADMIN_PASS) && !source.includes(`'${ADMIN_PASS}'`);
   })());
 
   const stats = await call('GET', '/api/admin/stats', { cookie: adminCookie });
