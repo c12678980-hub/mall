@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { InstallAppButton } from './InstallApp';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Search,
@@ -336,6 +337,7 @@ export function SiteLayout() {
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
+            <InstallAppButton className="btn-ghost hidden h-10 items-center gap-1.5 rounded-full px-3 text-xs lg:inline-flex" />
             <Link to="/compare" className="btn-ghost relative hidden h-10 w-10 p-0 sm:inline-flex" aria-label="Compare products">
               <Scale className="h-4 w-4" />
               {compare.length > 0 && (
@@ -456,6 +458,7 @@ export function SiteLayout() {
                   { to: '/cart', label: `Cart (${cartCount})` },
                   { to: '/wishlist', label: `Wishlist (${wishlist.length})` },
                   { to: '/compare', label: 'Compare' },
+                  { to: '/download', label: 'Download App' },
                   { to: '/faq', label: 'FAQ' },
                   { to: '/admin/login', label: 'Admin Login' },
                 ].map((link) => (
