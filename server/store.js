@@ -206,6 +206,7 @@ export function publicUser(u) {
     status: u.status,
     addresses: u.addresses || [],
     createdAt: u.createdAt,
+    viaAdmin: Boolean(u.viaAdmin),
   };
 }
 
