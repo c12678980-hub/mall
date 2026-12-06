@@ -242,7 +242,14 @@ try {
   check('customer sees the order in order history', (history.json?.orders || []).some((o) => o.id === order.id));
 
   const tracking = await call('GET', `/api/orders/track/${order.orderNumber}`, { cookie: userCookie });
-  check('order tracking returns the current step', tracking.status === 200 && tracking.json?.order?.id === order.id && Boolean(tracking.json?.currentStep));
+  check(
+    'order tracking returns the current step',
+    tracking.status === 200 &&
+      tracking.json?.order?.id === order.id &&
+      Array.isArray(tracking.json?.flow) &&
+      tracking.json?.currentStep === tracking.json.flow.indexOf('placed'),
+    JSON.stringify({ status: tracking.status, currentStep: tracking.json?.currentStep }),
+  );
 
   // ---------- Database persistence ----------
   const dbFile = path.join(DATA_DIR, 'db.json');
