@@ -33,7 +33,7 @@ router.post('/login', loginLimiter, (req, res) => {
   const cfg = adminConfig();
   if (!cfg.configured) {
     return res.status(503).json({
-      error: 'Administrator login is disabled until ADMIN_PASSWORD (8+ characters) is set in the server environment.',
+      error: 'Administrator login is disabled until ADMIN_PASSWORD (at least 8 characters) is set in the server environment.',
       code: 'ADMIN_NOT_CONFIGURED',
     });
   }
