@@ -95,6 +95,7 @@ export default function AdminLogin() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="field pl-9"
+                name="adminUsername"
                 autoComplete="username"
                 placeholder="jitendra"
                 required
@@ -111,6 +112,7 @@ export default function AdminLogin() {
                 onChange={(e) => setPassword(e.target.value)}
                 type="password"
                 className="field pl-9"
+                name="adminPassword"
                 autoComplete={isSetup ? 'new-password' : 'current-password'}
                 placeholder="••••••••"
                 minLength={8}
@@ -130,6 +132,7 @@ export default function AdminLogin() {
                   onChange={(e) => setConfirm(e.target.value)}
                   type="password"
                   className="field pl-9"
+                  name="adminConfirm"
                   autoComplete="new-password"
                   placeholder="••••••••"
                   minLength={8}
