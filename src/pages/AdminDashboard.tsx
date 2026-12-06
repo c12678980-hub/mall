@@ -723,7 +723,7 @@ export default function AdminDashboard() {
                       </span>
                       <select
                         value={order.status}
-                        onChange={(e) => setOrderStatusChange(e.target.value)}
+                        onChange={(e) => setOrderStatus(order, e.target.value)}
                         className="field max-w-[160px] py-1.5 text-[11px]"
                         aria-label={`Update status for ${order.orderNumber}`}
                       >
@@ -947,9 +947,4 @@ export default function AdminDashboard() {
       )}
     </div>
   );
-}
-
-/* helper kept outside so the select handler reads clearly */
-function setOrderStatusChange(_status: string) {
-  /* replaced per-render below */
 }
