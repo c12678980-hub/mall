@@ -1,7 +1,13 @@
 // Minimal offline-friendly service worker: network-first for navigation and API,
 // cache-first for static assets so the shell still loads on flaky connections.
-const CACHE = 'jitendra-store-v1';
-const PRECACHE = ['/', '/manifest.webmanifest', '/products/placeholder.svg'];
+const CACHE = 'jitendra-store-v2';
+const PRECACHE = [
+  '/',
+  '/manifest.webmanifest',
+  '/products/placeholder.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
