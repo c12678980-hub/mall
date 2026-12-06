@@ -7,13 +7,16 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { integrationStatus } from '../server/config.js';
 
 const ROOT = process.cwd();
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jitendra-store-test-'));
 const PORT = 39000 + Math.floor(Math.random() * 900);
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN_USER = 'jitendra';
-const ADMIN_PASS = 'TestAdminPass123';
+// Deliberately an 8-character, digits-only password: the same shape as the owner's
+// chosen password, proving the documented minimum is accepted end to end.
+const ADMIN_PASS = '82460193';
 
 const results = [];
 function check(name, condition, detail = '') {
@@ -260,6 +263,15 @@ try {
   check('stock is reduced after a COD order', db.products.find((p) => p.id === cartItems[0].productId).stock < products.find((p) => p.id === cartItems[0].productId).stock);
 
   // ---------- Admin ----------
+  const prevAdminPassword = process.env.ADMIN_PASSWORD;
+  process.env.ADMIN_PASSWORD = '82460193';
+  check('an 8-character numeric admin password counts as configured', integrationStatus().adminConfigured === true);
+  check('the admin password minimum is 8 characters', integrationStatus().adminPasswordMinLength === 8);
+  process.env.ADMIN_PASSWORD = '8246019';
+  check('a 7-character admin password is rejected as too short', integrationStatus().adminConfigured === false);
+  if (prevAdminPassword === undefined) delete process.env.ADMIN_PASSWORD;
+  else process.env.ADMIN_PASSWORD = prevAdminPassword;
+
   const noAdmin = await call('GET', '/api/admin/stats');
   check('admin stats are protected', noAdmin.status === 401);
 
@@ -268,7 +280,7 @@ try {
 
   const adminLogin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
   const adminCookie = adminLogin.cookie;
-  check('admin login succeeds with configured credentials', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
+  check('admin login succeeds with an 8-character numeric password', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
 
   const stats = await call('GET', '/api/admin/stats', { cookie: adminCookie });
   check('admin dashboard stats load', stats.status === 200 && stats.json && Object.keys(stats.json).length > 0);
