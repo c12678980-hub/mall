@@ -14,7 +14,6 @@ import {
   Search,
   ShoppingBag,
   Trash2,
-  Truck,
   Users,
   X,
 } from 'lucide-react';
@@ -165,7 +164,7 @@ export default function AdminDashboard() {
 
   const [productQuery, setProductQuery] = useState('');
   const [orderQuery, setOrderQuery] = useState('');
-  const [orderStatus, setOrderStatus] = useState('all');
+  const [orderStatus, setOrderStatusFilter] = useState('all');
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -697,7 +696,7 @@ export default function AdminDashboard() {
                   className="field pl-9"
                 />
               </div>
-              <select value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} className="field max-w-[190px]">
+              <select value={orderStatus} onChange={(e) => setOrderStatusFilter(e.target.value)} className="field max-w-[190px]">
                 <option value="all">All statuses</option>
                 {(statuses.length ? statuses : ['placed', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']).map((status) => (
                   <option key={status} value={status}>
