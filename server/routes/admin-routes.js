@@ -9,14 +9,12 @@ import {
   createSession,
   destroySession,
   adminConfig,
-  setAdminPassword,
   publicUser,
 } from '../auth.js';
 import { STATUS_FLOW } from './order-routes.js';
 
 const router = Router();
 const loginLimiter = createLimiter('admin-login', 8, 10 * 60 * 1000);
-const setupLimiter = createLimiter('admin-setup', 5, 10 * 60 * 1000);
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -31,34 +29,10 @@ const STATUS_LABELS = {
   cancelled: 'Cancelled',
 };
 
-// First-run setup: creates the administrator password when none exists yet, so the
-// dashboard is usable without editing server configuration. Closed after the first use.
-router.post('/setup', setupLimiter, (req, res) => {
-  const cfg = adminConfig();
-  if (cfg.configured) {
-    return res.status(409).json({
-      error: 'An administrator password already exists. Sign in instead.',
-      code: 'ADMIN_ALREADY_CONFIGURED',
-    });
-  }
-  const { username, password } = req.body || {};
-  const result = setAdminPassword({ username, password });
-  if (!result.ok) {
-    return res.status(result.code ? 409 : 400).json({ error: result.error, code: result.code || 'INVALID_ADMIN_PASSWORD' });
-  }
-  const session = createSession({ req, role: 'admin', adminUsername: result.username });
-  res.setHeader('Set-Cookie', session.cookie);
-  return res.status(201).json({ admin: { username: result.username, role: 'admin' }, expiresInSeconds: session.maxAge / 1000 });
-});
-
+// The administrator account ships with the app (see adminConfig in server/auth.js), so there
+// is no public setup endpoint: nobody can claim the dashboard from the internet.
 router.post('/login', loginLimiter, (req, res) => {
   const cfg = adminConfig();
-  if (!cfg.configured) {
-    return res.status(503).json({
-      error: 'No administrator password is set up yet. Create one on this page to unlock the dashboard.',
-      code: 'ADMIN_NOT_CONFIGURED',
-    });
-  }
   const { username, password } = req.body || {};
   const result = checkAdminCredentials(username, password);
   if (!result.ok) {
