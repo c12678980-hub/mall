@@ -386,6 +386,35 @@ try {
 
   const badContact = await call('POST', '/api/contact', { body: { name: 'X', email: 'nope', message: 'hi' } });
   check('contact form validates input', badContact.status === 400);
+
+  // ---------- Downloadable / installable app ----------
+  const manifest = JSON.parse(
+    fs.readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'),
+  );
+  const icons = manifest.icons || [];
+  const iconFiles = icons.map((icon) => new URL(`../public${icon.src}`, import.meta.url));
+  check('manifest declares app icons for installation', icons.length >= 2, JSON.stringify(icons));
+  check(
+    'every declared icon exists and is a real PNG',
+    iconFiles.length > 0 &&
+      iconFiles.every((file) => fs.existsSync(file) && fs.readFileSync(file).subarray(1, 4).toString() === 'PNG'),
+    iconFiles.map((file) => file.pathname).join(', '),
+  );
+  check(
+    'manifest launches the store standalone from /',
+    manifest.display === 'standalone' && manifest.start_url === '/',
+    `${manifest.display} ${manifest.start_url}`,
+  );
+  const downloadPage = fs.readFileSync(new URL('../src/pages/Download.tsx', import.meta.url), 'utf8');
+  check('the download page offers the install action', downloadPage.includes('Install the app'));
+  check(
+    'the storefront links to the download page',
+    fs.readFileSync(new URL('../src/components/Layout.tsx', import.meta.url), 'utf8').includes("to: '/download'"),
+  );
+  check(
+    'the download route is registered',
+    fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8').includes('path="/download"'),
+  );
 } catch (error) {
   check('test run completed without exceptions', false, error.message);
 } finally {
