@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Download, Monitor, MoreVertical, Share, Smartphone, X } from 'lucide-react';
 import { useInstallApp, type Platform } from '../lib/install';
-import { useToast } from './ui';
+import { useToast } from '../context/ToastContext';
 
 const STEPS: Record<Platform, { icon: typeof Share; title: string; steps: string[] }> = {
   ios: {
