@@ -70,7 +70,7 @@ const server = spawn(process.execPath, ['server/index.js'], {
     PORT: String(PORT),
     DATA_DIR,
     ADMIN_USERNAME: ADMIN_USER,
-    ADMIN_PASSWORD: ADMIN_PASS,
+    ADMIN_PASSWORD: '',
     FIREBASE_API_KEY: '',
     RAZORPAY_KEY_ID: '',
     RAZORPAY_KEY_SECRET: '',
@@ -275,12 +275,30 @@ try {
   const noAdmin = await call('GET', '/api/admin/stats');
   check('admin stats are protected', noAdmin.status === 401);
 
+  const preSetupLogin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
+  check('admin login asks for setup while no password exists', preSetupLogin.status === 503 && preSetupLogin.json?.code === 'ADMIN_NOT_CONFIGURED', JSON.stringify(preSetupLogin.json));
+
+  const shortSetup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: '1234567' } });
+  check('admin setup rejects a password shorter than 8 characters', shortSetup.status === 400, JSON.stringify(shortSetup.json));
+
+  const setup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
+  check('admin setup creates the first password and signs in', setup.status === 201 && setup.cookie.startsWith('js_admin='), JSON.stringify(setup.json));
+
+  const repeatSetup = await call('POST', '/api/admin/setup', { body: { username: ADMIN_USER, password: 'another-pass-1' } });
+  check('admin setup is closed once a password exists', repeatSetup.status === 409, JSON.stringify(repeatSetup.json));
+
   const wrongAdmin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: 'wrong-password' } });
   check('admin login rejects wrong credentials', wrongAdmin.status === 401);
 
   const adminLogin = await call('POST', '/api/admin/login', { body: { username: ADMIN_USER, password: ADMIN_PASS } });
   const adminCookie = adminLogin.cookie;
   check('admin login succeeds with an 8-character numeric password', adminLogin.status === 200 && adminCookie.startsWith('js_admin='), JSON.stringify(adminLogin.json));
+
+  check('the created password is stored hashed, never in plain text', (() => {
+    const stored = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'db.json'), 'utf8'));
+    const hash = stored?.admin?.passwordHash || '';
+    return hash.length > 20 && !hash.includes(ADMIN_PASS) && hash.startsWith('scrypt');
+  })());
 
   const stats = await call('GET', '/api/admin/stats', { cookie: adminCookie });
   check('admin dashboard stats load', stats.status === 200 && stats.json && Object.keys(stats.json).length > 0);
