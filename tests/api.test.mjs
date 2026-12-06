@@ -310,6 +310,40 @@ try {
   const afterStatus = await call('GET', `/api/orders/${order.id}`, { cookie: userCookie });
   check('customer sees the updated order status', afterStatus.json?.order?.status === 'confirmed', afterStatus.json?.order?.status);
 
+  // ---------- Store owner shopping while signed in at /admin ----------
+  // The owner signs in at /admin and then buys in the same browser. That used to be
+  // answered with "please sign in" and the order never reached the dashboard.
+  const adminShopperMe = await call('GET', '/api/auth/me', { cookie: adminCookie });
+  check(
+    'the storefront recognises the admin sign-in as a signed-in shopper',
+    adminShopperMe.json?.user?.viaAdmin === true,
+    JSON.stringify(adminShopperMe.json?.user),
+  );
+
+  const adminPlaced = await call('POST', '/api/orders', {
+    cookie: adminCookie,
+    body: { items: cartItems, customer: { ...customer, fullName: 'Jitendra (Store Admin)' }, paymentMethod: 'cod' },
+  });
+  check(
+    'the signed-in admin can place a storefront order',
+    adminPlaced.status === 201 && Boolean(adminPlaced.json?.order?.id),
+    JSON.stringify(adminPlaced.json),
+  );
+
+  const adminOrdersWithNew = await call('GET', '/api/admin/orders', { cookie: adminCookie });
+  check(
+    'that order shows up in the admin dashboard order list',
+    (adminOrdersWithNew.json?.orders || []).some((o) => o.id === adminPlaced.json?.order?.id),
+    JSON.stringify((adminOrdersWithNew.json?.orders || []).map((o) => o.id)),
+  );
+
+  const adminProfile = await call('PATCH', '/api/auth/profile', { cookie: adminCookie, body: { name: 'Jitendra' } });
+  check(
+    'the admin sign-in cannot overwrite a customer profile record',
+    adminProfile.status === 400 && adminProfile.json?.code === 'ADMIN_SHOPPER_READONLY',
+    JSON.stringify(adminProfile.json),
+  );
+
   const created = await call('POST', '/api/admin/products', {
     cookie: adminCookie,
     body: {
